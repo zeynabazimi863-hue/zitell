@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>پنل کارشناس فنی زیتل</title>
+<link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:"Vazirmatn", Tahoma, sans-serif; }
+  body {
+    background:
+      radial-gradient(circle at 12% 18%, #f6efe2 0%, transparent 45%),
+      radial-gradient(circle at 88% 12%, #fbe9df 0%, transparent 45%),
+      radial-gradient(circle at 50% 92%, #eef1e2 0%, transparent 48%),
+      radial-gradient(circle at 90% 85%, #fdf3e0 0%, transparent 45%),
+      #f7f3ea;
+    color:#3b3a32; direction:rtl; font-size:14px;
+    min-height:100vh;
+  }
+
+  .topbar {
+    position:fixed; top:0; right:0; left:0; height:56px;
+    background:rgba(255,253,247,0.88);
+    backdrop-filter:blur(12px);
+    border-bottom:1px solid #e6dcc8;
+    display:flex; align-items:center; justify-content:center;
+    padding:0 18px; z-index:100;
+  }
+  .topbar h1 { font-size:16px; color:#6f7a3e; font-weight:700; }
+  .topbar h1 span { color:#3b3a32; }
+
+  .mobile-menu-btn {
+    display:none; position:fixed; top:10px; right:14px; z-index:120;
+    background:rgba(255,253,247,0.92); border:1px solid #d8cdb4; color:#6f7a3e;
+    font-size:18px; padding:4px 10px; border-radius:8px; cursor:pointer;
+  }
+
+  .sidebar {
+    position:fixed; top:56px; right:0; width:210px; height:calc(100% - 56px);
+    background:rgba(255,253,247,0.88);
+    backdrop-filter:blur(12px);
+    border-left:1px solid #e6dcc8; padding:16px 10px;
+    overflow-y:auto; z-index:90; transition:.3s;
+  }
+  .sidebar a {
+    display:block; padding:10px 14px; margin-bottom:4px;
+    color:#6b6350; text-decoration:none; border-radius:8px;
+    font-size:13.5px; transition:.2s; cursor:pointer;
+  }
+  .sidebar a:hover { background:#f1ead8; color:#6f7a3e; }
+  .sidebar a.active { background:#eae2cc; color:#55602e; border-right:3px solid #9aa55e; font-weight:600; }
+
+  .content {
+    margin-top:56px; margin-right:210px; padding:22px 26px;
+    min-height:calc(100vh - 56px);
+  }
+
+  .page { display:none; }
+  .page.active { display:block; }
+
+  .page-title { font-size:19px; color:#6f7a3e; font-weight:700; margin-bottom:6px; }
+  .page-desc { color:#8a8068; font-size:12.5px; margin-bottom:14px; line-height:1.9; }
+
+  .current-section {
+    display:flex; align-items:center; gap:8px;
+    background:rgba(255,253,247,0.9);
+    border:1px solid #e6dcc8; border-radius:10px;
+    padding:10px 14px; margin-bottom:16px; font-size:12.5px; color:#7a715c;
+  }
+  .current-section b { color:#6f7a3e; font-weight:700; }
+
+  /* کارت‌های اصلی با ته‌رنگ متفاوت */
+  .issue-card {
+    background: #fffdf7;
+    border: 1px solid #e6dcc8;
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+    box-shadow: 0 6px 18px rgba(111,122,62,0.07);
+  }
+  .issue-card[data-id="disconnect"] { background: #fff8ec; border-color: #f0dfb8; }
+  .issue-card[data-id="slow"]       { background: #f4f8ee; border-color: #d8e6c6; }
+  .issue-card[data-id="connectivity"] { background: #fdf2f0; border-color: #f3d6d1; }
+  .issue-card[data-id="misc"]       { background: #f3f4fb; border-color: #d9dbef; }
+
+  .issue-header { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .issue-icon {
+    width:34px; height:34px; border-radius:8px; background:rgba(255,255,255,0.6);
+    display:flex; align-items:center; justify-content:center; font-size:16px;
+    border:1px solid rgba(0,0,0,0.04);
+  }
+  .issue-title { font-size:15px; color:#3b3a32; font-weight:700; }
+
+  .btn-group { display:flex; gap:8px; flex-wrap:wrap; }
+  .btn {
+    padding:8px 16px; border-radius:8px; cursor:pointer; font-family:inherit;
+    border:1px solid #d8cdb4; background:#f7f1e2; color:#6b6350;
+    font-size:12.5px; transition:.2s;
+  }
+  .btn:hover { background:#efe6d2; border-color:#9aa55e; color:#55602e; }
+  .btn.idle.active { background:#fbeecb; border-color:#d9a52b; color:#8a6100; font-weight:600; }
+  .btn.connected.active { background:#dff2e4; border-color:#3fa36b; color:#1f6b3f; font-weight:600; }
+  .btn.sub { background:#f1ead8; border-color:#d8cdb4; }
+  .btn.sub.attach.active { background:#dff2e4; border-color:#3fa36b; color:#1f6b3f; }
+  .btn.sub.noattach.active { background:#fbeecb; border-color:#d9a52b; color:#8a6100; }
+  .btn.radio.active { background:#dff2e4; border-color:#3fa36b; color:#1f6b3f; font-weight:600; }
+  .btn.net.active { background:#fbeecb; border-color:#d9a52b; color:#8a6100; font-weight:600; }
+  .btn.misc.active { background:#efeaff; border-color:#8b7bd8; color:#4a3b8f; font-weight:600; }
+  .btn.purge.active { background:#ffeded; border-color:#d64545; color:#b33a3a; font-weight:600; }
+
+  .steps {
+    display:none; margin-top:14px; padding:14px;
+    background:rgba(255,255,255,0.7); border:1px solid #e6dcc8; border-radius:10px;
+  }
+  .steps.show { display:block; animation:fade .3s ease; }
+  @keyframes fade { from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+  .steps-head {
+    font-size:12.5px; color:#6f7a3e; margin-bottom:12px; font-weight:600;
+    padding-bottom:8px; border-bottom:1px dashed #d8cdb4;
+  }
+  .step { display:flex; gap:10px; margin-bottom:12px; align-items:flex-start; }
+  .step-num {
+    flex:0 0 26px; height:26px; border-radius:50%;
+    background:#eae2cc; color:#6f7a3e; font-size:12px; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .step-text { color:#4a4638; font-size:12.5px; line-height:2; padding-top:2px; }
+  .step-text b { color:#6f7a3e; font-weight:700; }
+
+  /* نکته‌ها (tip) با رنگ‌های متنوع */
+  .tip {
+    border-radius:8px; padding:12px 14px; margin-bottom:10px;
+    font-size:12.5px; color:#4a4638; line-height:2;
+    box-shadow:0 3px 10px rgba(111,122,62,0.04);
+    border-right:3px solid #c9b26a;
+    background:#fff9e8;
+  }
+  .tip:nth-child(2n) { background:#eef6f2; border-right-color:#7fae95; }
+  .tip:nth-child(3n) { background:#eef2fb; border-right-color:#8899cc; }
+  .tip:nth-child(4n) { background:#fdf0ee; border-right-color:#d08b7e; }
+  .tip:nth-child(5n) { background:#f6eefb; border-right-color:#a47fbf; }
+  .tip b { color:#6f7a3e; }
+
+  .red-tip {
+    background:#fff4f4; border-right:3px solid #d64545;
+    border-radius:8px; padding:12px 14px; margin-top:14px;
+    font-size:12.5px; color:#b33a3a; line-height:2; font-weight:600;
+  }
+
+  .card-tips { margin-top:14px; }
+
+  /* ===== صفحه نکته‌ها ===== */
+  .notes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .note-card {
+    background: rgba(255,253,247,0.95);
+    border: 1px solid #e6dcc8;
+    border-radius: 12px;
+    padding: 12px 12px 10px;
+    position: relative;
+    box-shadow: 0 4px 12px rgba(111,122,62,0.06);
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+    overflow: hidden;
+  }
+  .note-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 22px rgba(111,122,62,0.13);
+    border-color: #9aa55e;
+  }
+  .note-card::before {
+    content: "";
+    position: absolute;
+    top: 0; right: 0; left: 0;
+    height: 3px;
+    background: var(--bar);
+  }
+  .note-card.n1 { --bar: linear-gradient(90deg,#e07a5f,#f2b8a2); }
+  .note-card.n2 { --bar: linear-gradient(90deg,#d9a52b,#f5d88a); }
+  .note-card.n3 { --bar: linear-gradient(90deg,#7f9b6c,#c8dbb8); }
+  .note-card.n4 { --bar: linear-gradient(90deg,#b08d57,#e0c9a6); }
+  .note-card.n5 { --bar: linear-gradient(90deg,#b26fd0,#e1bee7); }
+  .note-card.n6 { --bar: linear-gradient(90deg,#6fa8c9,#bfe0ee); }
+  .note-card.n7 { --bar: linear-gradient(90deg,#62a76f,#c8e6c9); }
+  .note-card.n8 { --bar: linear-gradient(90deg,#e08a5f,#f6c4ad); }
+  .note-card.n9 { --bar: linear-gradient(90deg,#9c8678,#d7ccc8); }
+  .note-card.n10 { --bar: linear-gradient(90deg,#8e7ac9,#d1c4e9); }
+  .note-card.n11 { --bar: linear-gradient(90deg,#4fb8b0,#b2ebe4); }
+  .note-card.n12 { --bar: linear-gradient(90deg,#9fb85c,#dfecab); }
+
+  .note-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .note-icon {
+    width: 30px; height: 30px; border-radius: 9px;
+    background: var(--bar);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; flex: 0 0 30px;
+  }
+  .note-title { font-size: 12.5px; font-weight: 700; color: #6f7a3e; line-height: 1.5; }
+  .note-num {
+    position: absolute; top: 8px; left: 10px;
+    font-size: 24px; font-weight: 900;
+    color: rgba(111,122,62,0.14); line-height: 1;
+  }
+  .note-body { font-size: 11.5px; line-height: 1.85; color: #4a4638; }
+  .note-body b { color: #6f7a3e; }
+
+  @media (max-width:768px) {
+    .sidebar { width:190px; transform:translateX(100%); }
+    .sidebar.open { transform:translateX(0); }
+    .content { margin-right:0; padding:16px; }
+    .mobile-menu-btn { display:block; }
+    .topbar { justify-content:flex-start; padding-right:60px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>پنل کارشناس <span>زیتل</span></h1>
+</div>
+
+<button class="mobile-menu-btn" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+
+<nav class="sidebar">
+  <a href="#" class="active" onclick="showPage('issues',this)">⚠️ مشکلات اینترنت</a>
+  <a href="#" onclick="showPage('notes',this)">📌 نکته‌ها</a>
+</nav>
+
+<div class="content">
+
+  <div class="current-section" id="currentSection">
+    بخش فعلی: <b>مشکلات اینترنت</b>
+  </div>
+
+  <!-- صفحه مشکلات -->
+  <div class="page active" id="issues">
+    <h2 class="page-title">مشکلات اینترنت</h2>
+    <p class="page-desc">نوع مشکل را انتخاب کن، بعد وضعیت اتصال را بزن تا مسیر عیب‌یابی پله‌پله نمایش داده بشه.</p>
+    <div id="issuesList"></div>
+  </div>
+
+  <!-- صفحه نکته‌ها -->
+  <div class="page" id="notes">
+    <h2 class="page-title">نکته‌ها</h2>
+    <p class="page-desc">همه‌ی نکته‌ها یک‌جا، فشرده و قابل مرور سریع</p>
+
+    <div class="notes-grid">
+
+      <div class="note-card n1">
+        <div class="note-num">۱</div>
+        <div class="note-top"><div class="note-icon">📡</div><div class="note-title">مودم 5G / رنج IP</div></div>
+        <div class="note-body">مودم‌های <b>5G</b> یا اون‌هایی که <b>رنج IP</b> دارن رو اصلاً ریست نمی‌کنیم.</div>
+      </div>
+
+      <div class="note-card n2">
+        <div class="note-num">۲</div>
+        <div class="note-top"><div class="note-icon">⏱️</div><div class="note-title">تایم بالا</div></div>
+        <div class="note-body">اگه دیدی <b>تایمش بالاست</b>، یه ریبوت بده یا روشن/خاموش کن.</div>
+      </div>
+
+      <div class="note-card n3">
+        <div class="note-num">۳</div>
+        <div class="note-top"><div class="note-icon">🔄</div><div class="note-title">هر جا گیر کردی</div></div>
+        <div class="note-body">هر جا گیر کردی، <b>یه ریبوت بده</b> و مسیر رو ادامه بده.</div>
+      </div>
+
+      <div class="note-card n4">
+        <div class="note-num">۴</div>
+        <div class="note-top"><div class="note-icon">📌</div><div class="note-title">وقتی ریست می‌شه</div></div>
+        <div class="note-body">وقتی دستگاه <b>ریست می‌شه</b>، تو صفحه بمون تا کامل بالا بیاد.</div>
+      </div>
+
+      <div class="note-card n5">
+        <div class="note-num">۵</div>
+        <div class="note-top"><div class="note-icon">⚡</div><div class="note-title">برق و پریز</div></div>
+        <div class="note-body">برق آداپتور POE و پریز رو همیشه چک کن؛ بیشتر قطعی‌ها از همینه.</div>
+      </div>
+
+      <div class="note-card n6">
+        <div class="note-num">۶</div>
+        <div class="note-top"><div class="note-icon">🔌</div><div class="note-title">کابل لن</div></div>
+        <div class="note-body">جایگاه کابل لن و سر و ته بودنش رو بررسی کن.</div>
+      </div>
+
+      <div class="note-card n7">
+        <div class="note-num">۷</div>
+        <div class="note-top"><div class="note-icon">🔐</div><div class="note-title">احراز هویت</div></div>
+        <div class="note-body">اگه رادیو پینگ داشت ولی باز نشد، <b>احراز هویت و DNS</b> رو چک کن.</div>
+      </div>
+
+      <div class="note-card n8">
+        <div class="note-num">۸</div>
+        <div class="note-top"><div class="note-icon">🧭</div><div class="note-title">سایت و سکتور</div></div>
+        <div class="note-body">اگه سایت/سکتور تغییر کرده بود، <b>ریست و ریبوت</b> بده.</div>
+      </div>
+
+      <div class="note-card n9">
+        <div class="note-num">۹</div>
+        <div class="note-top"><div class="note-icon">📶</div><div class="note-title">پینگ ناپایدار</div></div>
+        <div class="note-body">اگه پینگ رادیو ناپایدار بود، <b>رادیو رو ریست</b> کن.</div>
+      </div>
+
+      <div class="note-card n10">
+        <div class="note-num">۱۰</div>
+        <div class="note-top"><div class="note-icon">🧹</div><div class="note-title">پرج</div></div>
+        <div class="note-body">برای فیلترشکن، مغایرت اسم رادیو، و سایت خاص <b>پرج</b> بزن.</div>
+      </div>
+
+      <div class="note-card n11">
+        <div class="note-num">۱۱</div>
+        <div class="note-top"><div class="note-icon">📊</div><div class="note-title">تست رادیو</div></div>
+        <div class="note-body">تست رادیو رو بگیر؛ اگه کاربر تست پایین‌تر داشت، بیارش <b>سر لن</b>.</div>
+      </div>
+
+      <div class="note-card n12">
+        <div class="note-num">۱۲</div>
+        <div class="note-top"><div class="note-icon">🏷️</div><div class="note-title">اسم رادیو</div></div>
+        <div class="note-body">مقایرت اسم رادیو با اطلاعات مشترک رو چک کن.</div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+const issues = [
+  {
+    id:"disconnect",
+    title:"قطعی کامل اینترنت",
+    icon:"🔌",
+    idle:[
+      "بررسی اختلال",
+      "ورود کاربر به رادیو",
+      "چک کردن چراغ‌های رادیو و دادن ریبوت به کمک کاربر",
+      "بررسی فیزیکی: جایگاه کابل لن",
+      "ریبوت سخت‌افزاری؛ اگر نشد تغییر پریز",
+      "تست سر لن (اتصال کابل لن از دو سر) و در صورت خرابی تعویض کابل."
+    ],
+    connected:[
+      "پینگ رادیو رو بگیر؛ اگه باز نشد، کاربر پینگ 8 رو بگیره.",
+      "اگه پینگ 8 اوکی بود، ریبوت کن.",
+      "اگه اوکی نبود یعنی no data.",
+      "اول پرج بزن، بعد ریبوت."
+    ],
+    connectedAttach:[
+      "پینگ اتچ رو می‌گیریم؛ اگه برقرار نبود، پروسه بدون اتچ رو می‌ریم.",
+      "مودم را ریبوت کن.",
+      "تست سر لن.",
+      "DNS را بررسی کن."
+    ],
+    connectedNoAttach:[
+      "بررسی DHCP رادیو",
+      "بررسی اتصالات فیزیکی",
+      "سر و ته کردن کابل لن",
+      "سر لن آمدن",
+      "ریست و کانفیگ مودم"
+    ]
+  },
+  {
+    id:"slow",
+    title:"کندی",
+    icon:"🐌",
+    subOptions:[
+      { key:"withDrop", label:"افت پارامتر" },
+      { key:"noDrop", label:"بدون افت پارامتر" }
+    ],
+    cardTips:[
+      "در افت پارامتر اصلاً تغییر سل نمی‌دیم.",
+      "یه سری سایت‌ها نباید روشون سل لاک بشه.",
+      "ما تست رادیو را می‌گیریم؛ اگه کاربر خیلی تست پایین‌تری گرفته بود، باید بیاریمش سر لن.",
+      "اگه تو سایت خاصی بود فقط DKS.",
+      "توی فیلترشکن‌ها هم پرج می‌دیم."
+    ],
+    redTip:"۱۴۸ رو کاری نکن و چیزی نگو، پیشنهاد خرید پوینت تو پویت بده.",
+    withDrop:[
+      "اول سایت و سکتور را بررسی کن.",
+      "اگه فرق می‌کرد، ریست و ریبوت بده.",
+      "تست سرعت بگیر و با قبل مقایسه کن."
+    ],
+    noDrop:[
+      "اول تست سرعت بگیر.",
+      "ریبوت رادیو.",
+      "دوباره تست سرعت بگیر.",
+      "تغییر کریر روی 600 یا 800 یا 400 (هر بار بعد تست سرعت).",
+      "در نهایت ریست رادیو."
+    ]
+  },
+  {
+    id:"connectivity",
+    title:"قطعی و وصلی",
+    icon:"🔁",
+    mainOptions:[
+      { key:"radio", label:"مشکلات رادیویی" },
+      { key:"net", label:"مشکلات شبکه داخلی" }
+    ],
+    radio:[
+      "بررسی اختلال شبکه.",
+      "بررسی اتصالات فیزیکی: اگر مشکل از کابل لن باشد یا چراغ روشن/چشمک‌زن باشد، کارشناس باید برود.",
+      "چک کردن افت پارامتر؛ اگر بود، پروسه افت پارامتر را می‌رویم.",
+      "چک کردن سایت و سکتور؛ اگر تغییر کرده بود، ریست و ریبوت داده شود."
+    ],
+    radioTips:[
+      "اگر پینگ رادیو ناپایدار بود، رادیو را ریست باید کرد.",
+      "در صورت ریبوت مکرر، نیازمند ریست و ریبوت هستیم."
+    ],
+    net:[
+      "اول Attach را بررسی می‌کنیم؛ اگر نبود، فرآیند Attach را می‌رویم.",
+      "اگر روی یک دستگاه بود، DNS ست می‌کنیم."
+    ]
+  },
+  {
+    id:"misc",
+    title:"موارد دیگر",
+    icon:"🗂️",
+    miscOptions:[
+      { key:"games", label:"بازی‌های کامپیوتری" },
+      { key:"cctv", label:"دوربین‌های مدار بسته" },
+      { key:"special", label:"دسترسی به مقاصد خاص" },
+      { key:"iprange", label:"IP RANGE" },
+      { key:"email", label:"ایمیل" },
+      { key:"tv", label:"تلویزیون و نمایش خانگی" },
+      { key:"purge", label:"پرج" }
+    ],
+    miscData:{
+      games:[
+        "مشکل NAT TYPE: اول DMZ را فعال کن.",
+        "اگه NAT درست نشد، پیشنهاد خرید IP STATIC بده.",
+        "مشکل HP/PL: اول پارامتر و سرعت را بررسی کن و طبق آن رند را ادامه بده.",
+        "اگه مشکلی نبود، DNS را فعال کن.",
+        "عدم اتصال به سرور بازی: اول پرج بده، بعد DNS."
+      ],
+      cctv:[],
+      special:[],
+      iprange:[],
+      email:[],
+      tv:[
+        "اول ساعت و تاریخ تلویزیون را چک کن.",
+        "بعد DNS را بررسی/تنظیم کن.",
+        "در صورت نیاز با پشتیبانی هماهنگ کن."
+      ],
+      purge:[
+        "برای فیلترشکن",
+        "مغایرت اسم رادیو",
+        "وقتی پینگ رادیو داره ولی باز نمی‌شه",
+        "روی سایت خاص باز نمی‌شه"
+      ]
+    }
+  }
+];
+
+const openState = {};
+
+function renderIssues(){
+  const box = document.getElementById('issuesList');
+  box.innerHTML = issues.map(i => {
+    if (i.subOptions) {
+      return `
+        <div class="issue-card" data-id="${i.id}">
+          <div class="issue-header">
+            <div class="issue-icon">${i.icon}</div>
+            <div class="issue-title">${i.title}</div>
+          </div>
+          <div class="btn-group">
+            ${i.subOptions.map(o => `<button class="btn sub ${o.key}" onclick="showSlowSub('${i.id}','${o.key}',this)">${o.label}</button>`).join('')}
+          </div>
+          <div class="card-tips">
+            ${(i.cardTips||[]).map(t => `<div class="tip">${t}</div>`).join('')}
+            ${i.redTip ? `<div class="red-tip">${i.redTip}</div>` : ''}
+          </div>
+          <div class="steps" id="steps-${i.id}"></div>
+        </div>
+      `;
+    }
+    if (i.mainOptions) {
+      return `
+        <div class="issue-card" data-id="${i.id}">
+          <div class="issue-header">
+            <div class="issue-icon">${i.icon}</div>
+            <div class="issue-title">${i.title}</div>
+          </div>
+          <div class="btn-group">
+            ${i.mainOptions.map(o => `<button class="btn ${o.key}" onclick="showMain('${i.id}','${o.key}',this)">${o.label}</button>`).join('')}
+          </div>
+          <div class="steps" id="steps-${i.id}"></div>
+        </div>
+      `;
+    }
+    if (i.miscOptions) {
+      return `
+        <div class="issue-card" data-id="${i.id}">
+          <div class="issue-header">
+            <div class="issue-icon">${i.icon}</div>
+            <div class="issue-title">${i.title}</div>
+          </div>
+          <div class="btn-group">
+            ${i.miscOptions.map(o => `<button class="btn ${o.key==='purge'?'purge':'misc'}" onclick="showMisc('${i.id}','${o.key}',this)">${o.label}</button>`).join('')}
+          </div>
+          <div class="steps" id="steps-${i.id}"></div>
+        </div>
+      `;
+    }
+    return `
+      <div class="issue-card" data-id="${i.id}">
+        <div class="issue-header">
+          <div class="issue-icon">${i.icon}</div>
+          <div class="issue-title">${i.title}</div>
+        </div>
+        <div class="btn-group">
+          <button class="btn idle" onclick="showSteps('${i.id}','idle',this)">قطعی آیدل</button>
+          <button class="btn connected" onclick="showSteps('${i.id}','connected',this)">قطعی متصل</button>
+        </div>
+        <div class="steps" id="steps-${i.id}"></div>
+      </div>
+    `;
+  }).join('');
+}
+
+function handleToggle(key, renderFn, btn, card){
+  if (openState[key]) {
+    openState[key] = false;
+    const box = card.querySelector('.steps');
+    box.classList.remove('show');
+    card.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+    return;
+  }
+  card.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+  card.querySelectorAll('.steps').forEach(s => s.classList.remove('show'));
+  Object.keys(openState).forEach(k => {
+    if (k.startsWith(key.split('-')[0])) openState[k] = false;
+  });
+  btn.classList.add('active');
+  renderFn();
+  openState[key] = true;
+}
+
+function showSlowSub(id, key, btn){
+  const card = btn.closest('.issue-card');
+  handleToggle(`slow-${key}`, function(){
+    const issue = issues.find(i => i.id === id);
+    const box = document.getElementById('steps-' + id);
+    const steps = key === 'withDrop' ? issue.withDrop : issue.noDrop;
+    const label = key === 'withDrop' ? 'افت پارامتر' : 'بدون افت پارامتر';
+    box.innerHTML = `<div class="steps-head">مسیر رفع مشکل — ${label}</div>` + renderSteps(steps);
+    box.classList.add('show');
+    document.getElementById('currentSection').innerHTML =
+      `بخش فعلی: <b>کندی / ${label}</b>`;
+  }, btn, card);
+}
+
+function showMain(id, key, btn){
+  const card = btn.closest('.issue-card');
+  handleToggle(`connectivity-${key}`, function(){
+    const issue = issues.find(i => i.id === id);
+    const box = document.getElementById('steps-' + id);
+    const steps = key === 'radio' ? issue.radio : issue.net;
+    const tips = key === 'radio' ? (issue.radioTips||[]) : [];
+    const label = key === 'radio' ? 'مشکلات رادیویی' : 'مشکلات شبکه داخلی';
+    let html = `<div class="steps-head">مسیر رفع مشکل — ${label}</div>` + renderSteps(steps);
+    if (tips.length) html += `<div style="margin-top:12px;">${tips.map(t => `<div class="tip">${t}</div>`).join('')}</div>`;
+    box.innerHTML = html;
+    box.classList.add('show');
+    document.getElementById('currentSection').innerHTML =
+      `بخش فعلی: <b>قطعی و وصلی / ${label}</b>`;
+  }, btn, card);
+}
+
+function showMisc(id, key, btn){
+  const card = btn.closest('.issue-card');
+  handleToggle(`misc-${key}`, function(){
+    const issue = issues.find(i => i.id === id);
+    const box = document.getElementById('steps-' + id);
+    const steps = issue.miscData[key] || [];
+    const label = btn.textContent.trim();
+    box.innerHTML = `<div class="steps-head">مسیر — ${label}</div>` + renderSteps(steps);
+    box.classList.add('show');
+    document.getElementById('currentSection').innerHTML =
+      `بخش فعلی: <b>موارد دیگر / ${label}</b>`;
+  }, btn, card);
+}
+
+function showSteps(id, type, btn){
+  const card = btn.closest('.issue-card');
+  handleToggle(`disconnect-${type}`, function(){
+    const issue = issues.find(i => i.id === id);
+    const box = document.getElementById('steps-' + id);
+    const label = type === 'idle' ? 'قطعی آیدل (Idle)' : 'قطعی متصل (Online)';
+    let html = `<div class="steps-head">مسیر رفع مشکل — ${label}</div>`;
+    if (type === 'idle') {
+      html += renderSteps(issue.idle);
+    } else {
+      html += renderSteps(issue.connected);
+      html += `
+        <div class="btn-group" style="margin-top:14px;">
+          <button class="btn sub attach" onclick="showConnectedSub('${id}','attach',this)">با Attach</button>
+          <button class="btn sub noattach" onclick="showConnectedSub('${id}','noattach',this)">بدون Attach</button>
+        </div>
+        <div id="subSteps-${id}" style="margin-top:14px;"></div>
+      `;
+    }
+    box.innerHTML = html;
+    box.classList.add('show');
+    document.getElementById('currentSection').innerHTML =
+      `بخش فعلی: <b>${issue.title} / ${label}</b>`;
+  }, btn, card);
+}
+
+function showConnectedSub(id, subType, btn){
+  const issue = issues.find(i => i.id === id);
+  const subBox = document.getElementById('subSteps-' + id);
+  const parent = btn.closest('.btn-group');
+  parent.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  const arr = subType === 'attach' ? issue.connectedAttach : issue.connectedNoAttach;
+  const label = subType === 'attach' ? 'با Attach' : 'بدون Attach';
+  subBox.innerHTML = `<div class="steps-head">مسیر — ${label}</div>` + renderSteps(arr);
+}
+
+function renderSteps(arr){
+  return arr.map((s, idx) => `
+    <div class="step">
+      <div class="step-num">${idx+1}</div>
+      <div class="step-text">${s}</div>
+    </div>
+  `).join('');
+}
+
+function showPage(id, link){
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+  if(link) link.classList.add('active');
+  document.querySelector('.sidebar').classList.remove('open');
+  document.getElementById('currentSection').innerHTML =
+    id === 'issues' ? 'بخش فعلی: <b>مشکلات اینترنت</b>' : 'بخش فعلی: <b>نکته‌ها</b>';
+}
+
+renderIssues();
+</script>
+</body>
+</html>
